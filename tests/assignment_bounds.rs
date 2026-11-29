@@ -92,3 +92,29 @@ fn context_boundary_after_assignment_never_reverses_the_value_range() {
         );
     }
 }
+
+#[test]
+fn flag_shaped_public_json_value_preserves_structural_siblings() {
+    let cases: Value =
+        serde_json::from_str(include_str!("../eval/assignment_bound_cases.json")).unwrap();
+    let input = cases["publicFlagControl"].as_str().unwrap();
+    for output in [
+        scrub_text(input),
+        scrub_text_checked(input).unwrap(),
+        scrub_long(input),
+        scrub_report(input, Policy::Secrets).text,
+    ] {
+        assert_eq!(output, input);
+    }
+    let structured: Value = serde_json::from_str(input).unwrap();
+    assert_eq!(scrub_json(&structured).0, structured);
+    assert_eq!(
+        scrub_json_text_checked(input).unwrap().0,
+        serde_json::from_str::<Value>(input).unwrap()
+    );
+    let records = scrub_records(input.as_bytes()).unwrap();
+    assert_eq!(
+        serde_json::from_slice::<Value>(&records.bytes).unwrap(),
+        structured
+    );
+}

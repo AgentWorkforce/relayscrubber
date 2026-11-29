@@ -43,3 +43,14 @@ test('context boundary after assignment fails closed without a reversed range', 
     assert.deepEqual(JSON.parse(new TextDecoder().decode(records.bytes)), clean);
   }
 });
+
+test('flag-shaped public JSON value preserves structural siblings', () => {
+  const input = fixture.publicFlagControl;
+  assert.equal(scrubber.scrubText(input), input);
+  assert.equal(scrubber.scrubTextChecked(input), input);
+  assert.equal(scrubber.scrubLong(input), input);
+  assert.equal(scrubber.scrubJson(input).jsonText, input);
+  const records = scrubber.scrubRecords(new TextEncoder().encode(input));
+  assert.equal(records.recordCount, 1);
+  assert.equal(new TextDecoder().decode(records.bytes), `${input}\n`);
+});

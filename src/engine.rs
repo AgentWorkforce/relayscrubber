@@ -1199,6 +1199,13 @@ fn assignments(
             || name.eq_ignore_ascii_case("cookie")
             || name.eq_ignore_ascii_case("set-cookie");
         let has_sep = matches!(b.get(sep), Some(b':' | b'='));
+        // A flag-shaped value inside a quoted public scalar is not a new
+        // assignment. If scanning the flag name crossed the scalar's closing
+        // quote and reached an outer structural delimiter, leave that
+        // delimiter and every following sibling untouched.
+        if flag && quoted_key && !has_sep && matches!(b.get(sep), Some(b',' | b'}' | b']' | b')')) {
+            continue;
+        }
         // Parameter expansion operators belong to the variable reference.
         if start >= 2
             && &b[start - 2..start] == b"${"
