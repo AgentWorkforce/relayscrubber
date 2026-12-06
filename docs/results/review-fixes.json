@@ -642,27 +642,27 @@
   },
   "independentPrecision": "independent re-audit pending",
   "hostedArtifact": {
-    "status": "0.5.0-alpha.11 crash-only candidate; merge authorized, tag and publication not authorized by this receipt",
-    "sourceHead": "450f3fbd6ca9f65a1b24476fc7155772c28a07c3",
-    "sourceRun": 46228923381,
-    "sourceRunUrl": "https://github.com/AgentWorkforce/relayscrubber/actions/runs/46228923381",
-    "sourceRunCheckout": "pull_request merge 6dc93632d43ef14f45d6953e3917f6c822066b1d of source head 450f3fbd into main 18de56c; merge tree 5159e92a393598b642db629e7617ed53b43e65cd equals the source head tree",
+    "status": "0.5.0-alpha.11 broad engine candidate; PR #25 remains merge-train:hold, and tag and publication are not authorized by this receipt",
+    "sourceHead": "d7176af8b387eee5d1b371375b64135c560e8941",
+    "sourceRun": 47608312446,
+    "sourceRunUrl": "https://github.com/AgentWorkforce/relayscrubber/actions/runs/47608312446",
+    "sourceRunCheckout": "pull_request merge bc8edc1cceda0a942abd686d6250790c6b56f6e0 of source head d7176af into main f6a2c726; merge tree 7812fb4a77b8030929b79661754992f37c9ea75a equals the source head tree",
     "sourceArtifact": {
       "name": "relayscrubber-wasm-candidate",
-      "id": 15297073507,
-      "sizeBytes": 629003,
-      "apiDigest": "sha256:acf185abec0bcbd0be5c3956f95e49ae9e325406f9ecfbbd7bb2c2b069618c79"
+      "id": 15970586955,
+      "sizeBytes": 646438,
+      "apiDigest": "sha256:9d63a1e592ab45078c5d074c2760ea928facc2ef9417cf8ccc225e8bb8fabbb2"
     },
-    "packageSha256": "99968965aa6495fcdd6744c7b57f144aee8b7fc77792628a5d2343240d5d2782",
-    "packageBytes": 632508,
-    "sourceSha256": "9a05690df024a3d0820714e12979ea6c4dc522691cd374a937ce04c0eeb47057",
-    "wasmSha256": "42c29d6130a252728f120207414917fc6d717006ed361473fe156c71dec358fd",
-    "wasmBytes": 1891608,
-    "payloadIdentityRecomputed": "The source artifact was independently downloaded; its loose artifact.json is byte-identical to the local Linux build, the downloaded package digest and size were recomputed, and the inner WASM digest and size equal this receipt. The glue, declarations and adapters are unchanged from alpha.10 and match the hashes below.",
+    "packageSha256": "b5d353564cf655037ab843301e3891d5a50b0ba66b66397cc221f733e427f61d",
+    "packageBytes": 649733,
+    "sourceSha256": "017a9c576a4c7eb77670037b71592547ea18157abb88353eb65a2570618e3e05",
+    "wasmSha256": "174f89228b4149a17358c7dc0306aabd06c69961f85aab1a8dca3a0bc2e983e3",
+    "wasmBytes": 1935684,
+    "payloadIdentityRecomputed": "The source artifact was independently downloaded. Its API digest, package digest and sizes were recorded; generated/artifact.json and every WASM, glue, declaration and adapter hash were recomputed from the package and equal this receipt.",
     "committedPinsEqual": false,
-    "sourceRunResult": "WASM passed build, native parity vectors, Node and Bun suites, independent target-directory reproducibility, Workers and packaging; only the expected committed-pin comparison against alpha.10 failed. Hosted Linux passed fmt, clippy with warnings denied, all-target/all-feature tests, frozen witnesses and cargo package. The exact receipt-head run must independently pass Linux, Windows and the committed-pin comparison.",
-    "codeCommit": "450f3fbd6ca9f65a1b24476fc7155772c28a07c3",
-    "codeCommitNote": "last commit that changes production code or tests; it includes the reviewer-requested public JSON sibling control",
+    "sourceRunResult": "WASM passed build, native parity vectors, Node and Bun suites, independent target-directory reproducibility, Workers and packaging; only the expected committed-pin comparison against the inherited crash-only pins failed. Hosted Linux and Windows both passed fmt, clippy with warnings denied and the full all-target/all-feature suite; Linux also passed frozen witnesses and cargo package. The previously failing 256 KiB quote-dense Windows case completed in 4.9174999 seconds under the unchanged 5-second bound. The exact receipt-head run must independently pass Linux, Windows and the committed-pin comparison.",
+    "codeCommit": "d7176af8b387eee5d1b371375b64135c560e8941",
+    "codeCommitNote": "last commit that changes production code or tests; it includes the reconciled broad alpha.11 engine plus an output-equivalent bound repair for quote-dense serialized inputs",
     "supersedesPublishedVersion": "0.5.0-alpha.10",
     "toolchain": "1.88.0",
     "wasmBindgen": "0.2.104",
@@ -670,7 +670,7 @@
       "schema": 3,
       "ruleset": "relayhistory-scrub",
       "rulesetVersion": 10,
-      "rulesetSourceSha256": "9a05690df024a3d0820714e12979ea6c4dc522691cd374a937ce04c0eeb47057",
+      "rulesetSourceSha256": "017a9c576a4c7eb77670037b71592547ea18157abb88353eb65a2570618e3e05",
       "crateVersion": "0.5.0-alpha.11",
       "abiVersion": 2,
       "policy": "secrets",
@@ -678,7 +678,7 @@
       "scrubProfile": "relayhistory-secrets-v10"
     },
     "files": {
-      "relayscrubber_bg.wasm": "42c29d6130a252728f120207414917fc6d717006ed361473fe156c71dec358fd",
+      "relayscrubber_bg.wasm": "174f89228b4149a17358c7dc0306aabd06c69961f85aab1a8dca3a0bc2e983e3",
       "relayscrubber.js": "55dd6fc6a44ed35f846655ab08bf3161ffe105123cbe11d3e529923d6bdeae5b",
       "relayscrubber.d.ts": "2c20949933851d1c100f690b0fd35338040616951404a0a1ed8d98c664304441",
       "relayscrubber_bg.wasm.d.ts": "27183d892b07da18aebd7cf06362ccb64b10019f84ecec926f070687903e84b1"
@@ -687,10 +687,33 @@
       "index.js": "ff139ab391a958475b455ef483e7119d66215d172647223965dc35348f912490",
       "index.d.ts": "c94dd2a4f8596f4f7f8c27a51d0b9bfa7b8594615cf2576a22beb5a697db1980"
     },
+    "behaviorChanges": [
+      {
+        "change": "Descriptor-separated password-family disclosures redact bounded same-clause values across direct, descriptor, coordination, contact and added cue forms.",
+        "fixtures": ["eval/descriptor_disclosure_alpha11_cases.json", "tests/descriptor_disclosure.rs", "tests/descriptor_ruling.rs", "tests/descriptor_bounded_work.rs"]
+      },
+      {
+        "change": "Credential-named members in independently recognized closed TypeScript object-type contexts preserve only the closed type vocabulary; same-position values still redact.",
+        "fixtures": ["eval/type_member_alpha11_cases.json", "eval/desktop_false_positive_cases.json", "tests/type_member_alpha11.rs", "tests/desktop_false_positives.rs", "js/test/desktop-false-positives.test.mjs"]
+      },
+      {
+        "change": "Fixed-point exhaustion keeps the stable public prefix and fails closed from the earliest unstable credential span; quote and apostrophe readings settle without whole-body prose replacement.",
+        "fixtures": ["tests/pass_budget_alpha11.rs", "tests/whole_marker.rs", "tests/desktop_false_positives.rs"]
+      },
+      {
+        "change": "SessionEvent identifiers with exact ses_/cse_ alphanumeric prefixes and bare owner/repo project keys are preserved under their exact keys while invalid siblings redact.",
+        "fixtures": ["tests/session_events_alpha11.rs"]
+      },
+      {
+        "change": "Glued literals, contractions, possessives and the alpha.10 quote reading are combined conservatively without changing quote-dense outputs; duplicate lexical trajectories and common descriptor-cue regex work are skipped when their readings are provably identical.",
+        "fixtures": ["tests/pass_budget_alpha11.rs", "tests/prose_disclosure_alpha10.rs", "tests/adversarial.rs", "src/engine.rs::context_window_tests::quote_reading_gate_only_opens_when_readings_can_differ"]
+      }
+    ],
     "securityEvidence": {
       "publishedAlpha10Failure": "The invented public scrub_text witness idempotencykey=--secret followed by a next-line value panics in 0.5.0-alpha.10 with content=24 and end=23.",
-      "candidateResult": "Every native and WASM text, long, JSON and NDJSON surface redacts the ambiguous next-line value, is idempotent and preserves the following independent line.",
-      "reviewFinding": "A flag-shaped value inside a quoted public JSON scalar initially consumed an outer comma and sibling. Source head 450f3fbd rejects that false assignment and pins the exact raw JSON value across native and WASM surfaces."
+      "candidateResult": "The exact crash regression is inherited unchanged from merged PR #26: every native and WASM text, long, JSON and NDJSON surface redacts the ambiguous next-line value, is idempotent and preserves the following independent line.",
+      "qualification": "7,679 synthetic cases across text, JSON and NDJSON: every required scope and benign control passed natively and on the exact source artifact; 23,037 native/WASM comparisons had zero raw-byte differences.",
+      "performanceEvidence": "The full local all-target/all-feature suite, its unchanged 5-second bounded-work assertions, and the exact hosted Linux and Windows suites pass on the source head; the previously failing 256 KiB quote-dense Windows case completed in 4.9174999 seconds."
     },
     "finalGate": {
       "status": "required externally",
