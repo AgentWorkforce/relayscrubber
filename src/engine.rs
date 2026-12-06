@@ -6237,15 +6237,21 @@ enum Member {
     Quote,
 }
 
-// A `'` after a letter or digit can be an apostrophe (`it's`, `dogs'`) or a
-// quote that opens or closes a literal (`f'x'`, `'abc'`), and either reading
-// shifts the role of every later single quote. Before the first such
-// divergence every Reading has the same single-quote state. A mark closing a
-// shared open quote, or followed by punctuation, is therefore a quote in all
-// readings. This distinction matters on quote-dense serialized records: do
-// not rebuild the full lexical view for readings that cannot differ.
-fn ambiguous(input: &str) -> bool {
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Ambiguity {
+    None,
+    QuoteOnly,
+    All,
+}
+
+// Which readings can differ from `Reading::Shaped`. Before the first
+// difference their open/closed state is shared; after that, track the three
+// non-legacy readings independently. Encoded quote spellings take the fully
+// conservative path. This inexpensive classification avoids rebuilding the
+// complete lexical view for readings that classify every literal `'` alike.
+fn ambiguity(input: &str) -> Ambiguity {
     let mut open = false;
+    let mut maybe = false;
     for (p, c) in input.char_indices().filter(|(_, c)| *c == '\'') {
         let before = input[..p]
             .chars()
@@ -6253,14 +6259,87 @@ fn ambiguous(input: &str) -> bool {
             .is_some_and(char::is_alphanumeric);
         let after = input[p + c.len_utf8()..].chars().next();
         if before && after.is_some_and(char::is_alphanumeric) {
-            return true;
+            maybe = true;
+            break;
         }
         if before && after.is_none_or(char::is_whitespace) && !open {
-            return true;
+            maybe = true;
+            break;
         }
         open = !open;
     }
-    false
+    if !maybe {
+        return Ambiguity::None;
+    }
+    if input.bytes().any(|b| matches!(b, b'\\' | b'%' | b'&')) {
+        return Ambiguity::All;
+    }
+
+    let positions: Vec<_> = input
+        .char_indices()
+        .filter_map(|(p, c)| (c == '\'').then_some(p))
+        .collect();
+    let alphanumeric_before = |p: usize| {
+        input[..p]
+            .chars()
+            .next_back()
+            .is_some_and(char::is_alphanumeric)
+    };
+    let alphanumeric_after = |p: usize| {
+        input[p + 1..]
+            .chars()
+            .next()
+            .is_some_and(char::is_alphanumeric)
+    };
+    let closing_shape = |p: usize| {
+        input[..p].chars().next_back().is_some_and(|c| {
+            !c.is_whitespace()
+                && !matches!(c, '=' | ':' | '(' | '[' | '{' | ',' | ';' | '|' | '&' | '<')
+        }) && !alphanumeric_after(p)
+    };
+    let literal_prefix = |p: usize| {
+        let word = input[..p]
+            .rfind(|c: char| !c.is_alphanumeric())
+            .map_or(0, |n| {
+                n + input[n..].chars().next().map_or(1, char::len_utf8)
+            });
+        let flag = input[..word].ends_with('-');
+        let prefix = input[..word]
+            .chars()
+            .next_back()
+            .is_none_or(|c| !c.is_alphanumeric() && c != '\'');
+        flag || prefix
+            && matches!(
+                input[word..p].to_ascii_lowercase().as_str(),
+                "b" | "f" | "r" | "u" | "e" | "n" | "x" | "rb" | "br" | "fr" | "rf"
+            )
+    };
+    let mut open = [false; 3];
+    let mut quote_only = false;
+    for (n, &position) in positions.iter().enumerate() {
+        let before = alphanumeric_before(position);
+        let after = input[position + 1..].chars().next();
+        let between = before && after.is_some_and(char::is_alphanumeric);
+        let following_closes = positions.get(n + 1).is_some_and(|&p| closing_shape(p));
+        let shaped = between && (open[0] || !following_closes);
+        let possessive = !open[1] && before && after.is_none_or(char::is_whitespace)
+            || between && (open[1] || !following_closes);
+        let apostrophe = between && !literal_prefix(position);
+        if possessive != shaped || apostrophe != shaped {
+            return Ambiguity::All;
+        }
+        quote_only |= shaped;
+        for (state, apostrophe) in open.iter_mut().zip([shaped, possessive, apostrophe]) {
+            if !apostrophe {
+                *state = !*state;
+            }
+        }
+    }
+    if quote_only {
+        Ambiguity::QuoteOnly
+    } else {
+        Ambiguity::None
+    }
 }
 
 // Re-scan a first pass's result until it is a fixed point, within the pass
@@ -6412,8 +6491,14 @@ fn analyze_first(
     // reading redacts: none can then leave a value open.
     let mut original = spans_in(input, View::new(input), inherited, policy);
     let mut quote = None;
-    if ambiguous(input) {
-        for reading in [Reading::Possessive, Reading::Quote, Reading::Apostrophe] {
+    let ambiguity = ambiguity(input);
+    if ambiguity != Ambiguity::None {
+        let readings: &[_] = if ambiguity == Ambiguity::QuoteOnly {
+            &[Reading::Quote]
+        } else {
+            &[Reading::Possessive, Reading::Quote, Reading::Apostrophe]
+        };
+        for &reading in readings {
             let spans = spans_in(input, View::read(input, reading), inherited, policy);
             original.extend(spans.iter().cloned());
             if let Reading::Quote = reading {
@@ -6638,7 +6723,9 @@ fn render(input: &str, mut original: Vec<Range<usize>>) -> crate::ScrubReport {
 
 #[cfg(test)]
 mod context_window_tests {
-    use super::{ambiguous, call_argument_context, code_object_context, type_context, View};
+    use super::{
+        ambiguity, call_argument_context, code_object_context, type_context, Ambiguity, View,
+    };
     use regex::Regex;
 
     // Straightforward reference: the same 512-byte window rounded up to a
@@ -6830,17 +6917,19 @@ mod context_window_tests {
     fn quote_reading_gate_only_opens_when_readings_can_differ() {
         // Between letters, after a literal prefix, and before whitespace the
         // apostrophe/quote readings can diverge.
-        assert!(ambiguous("it's"));
-        assert!(ambiguous("f'x'"));
-        assert!(ambiguous("dogs' bowl"));
+        assert_eq!(ambiguity("it's"), Ambiguity::QuoteOnly);
+        assert_eq!(ambiguity("f'x'"), Ambiguity::None);
+        assert_eq!(ambiguity("dogs' bowl"), Ambiguity::All);
+        assert_eq!(ambiguity("abc'x'"), Ambiguity::All);
 
         // Closing a shared open quote, or a mark before punctuation, is a
         // quote in every Reading. These are the quote-dense descriptor and
         // serialized families from the hosted Windows bounds: extra
         // trajectories would repeat identical lexical work.
-        assert!(!ambiguous("pw for 'a b' "));
-        assert!(!ambiguous("dogs',"));
-        assert!(!ambiguous(r#"{"note":"pw: \"a\"'b'{"#));
+        assert_eq!(ambiguity("pw for 'a b' "), Ambiguity::None);
+        assert_eq!(ambiguity("dogs',"), Ambiguity::None);
+        assert_eq!(ambiguity(r#"{"note":"pw: \"a\"'b'{"#), Ambiguity::None);
+        assert_eq!(ambiguity("PASSWORD=' x' y's "), Ambiguity::QuoteOnly);
     }
 }
 
