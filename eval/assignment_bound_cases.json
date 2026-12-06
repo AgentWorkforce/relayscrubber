@@ -1,0 +1,14 @@
+{
+  "padding": "The garden map shows violet, sage and mint.\n",
+  "repeats": 345,
+  "expected": "前\npassword='[REDACTED]'\npassword=$GARDEN_LABEL\n後",
+  "reversedRange": {
+    "input": "idempotencykey=--secret\nfixture-violet\nordinary next line",
+    "expected": "idempotencykey=--secret\n[REDACTED]\nordinary next line"
+  },
+  "publicFlagControl": "{\"idempotency_key\":\"--secret\",\"status\":\"ok\"}",
+  "cases": [
+    "前\npassword='[REDACTED]'\npassword=$GARDEN_LABEL\n後",
+    "前\npassword='fixture-violet'\npassword=$GARDEN_LABEL\n後"
+  ]
+}

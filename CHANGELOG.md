@@ -102,6 +102,12 @@ keeps a bare `owner/repo` whose owner has no dot and whose segments pass the
 existing repository segment rules. Other values under these keys, every
 other sensitive key and prose under `text` are scrubbed as before.
 
+Prevent a panic when a credential assignment crosses the end of an enclosing
+public context. Assignment candidates now validate decoded UTF-8 bounds before
+slicing; an ambiguous value is redacted conservatively through its independent
+delimiter or physical line. This is a crash-only hotfix based on alpha.10;
+ruleset version, profile, schema and ABI are unchanged.
+
 ## 0.5.0-alpha.10
 
 Redact natural-language password disclosures such as `my password is x`, `the

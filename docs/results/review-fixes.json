@@ -626,8 +626,8 @@
     "cargoPackage": "pass on hosted Linux",
     "resourceBounds": "pass (tests/adversarial.rs on Linux and Windows; js/test/wasm.test.mjs on Node and Bun)",
     "independentTargetReproducibility": "pass (scripts/check-reproducible.sh)",
-    "workers": "pass on the WASM built by the source run (scripts/test-workers.sh); the replay of the downloaded final artifact is part of hostedArtifact.finalGate",
-    "committedPinCheck": "failed by design against the c20ad4e pins; see hostedArtifact.sourceRunResult",
+    "workers": "pass on the WASM built by the source run (scripts/test-workers.sh); the replay of the downloaded final artifact is part of alpha10PublishedArtifact.finalGate",
+    "committedPinCheck": "failed by design against the c20ad4e pins; see alpha10PublishedArtifact.sourceRunResult",
     "publicDiff": "the patterns of scripts/check-public-diff.py over the full diff from the withdrawn head c20ad4e to this receipt commit, run locally: zero unexplained credential shapes"
   },
   "alpha8LocalChecks": {
@@ -642,6 +642,66 @@
   },
   "independentPrecision": "independent re-audit pending",
   "hostedArtifact": {
+    "status": "0.5.0-alpha.11 crash-only candidate; merge authorized, tag and publication not authorized by this receipt",
+    "sourceHead": "450f3fbd6ca9f65a1b24476fc7155772c28a07c3",
+    "sourceRun": 46228923381,
+    "sourceRunUrl": "https://github.com/AgentWorkforce/relayscrubber/actions/runs/46228923381",
+    "sourceRunCheckout": "pull_request merge 6dc93632d43ef14f45d6953e3917f6c822066b1d of source head 450f3fbd into main 18de56c; merge tree 5159e92a393598b642db629e7617ed53b43e65cd equals the source head tree",
+    "sourceArtifact": {
+      "name": "relayscrubber-wasm-candidate",
+      "id": 15297073507,
+      "sizeBytes": 629003,
+      "apiDigest": "sha256:acf185abec0bcbd0be5c3956f95e49ae9e325406f9ecfbbd7bb2c2b069618c79"
+    },
+    "packageSha256": "99968965aa6495fcdd6744c7b57f144aee8b7fc77792628a5d2343240d5d2782",
+    "packageBytes": 632508,
+    "sourceSha256": "9a05690df024a3d0820714e12979ea6c4dc522691cd374a937ce04c0eeb47057",
+    "wasmSha256": "42c29d6130a252728f120207414917fc6d717006ed361473fe156c71dec358fd",
+    "wasmBytes": 1891608,
+    "payloadIdentityRecomputed": "The source artifact was independently downloaded; its loose artifact.json is byte-identical to the local Linux build, the downloaded package digest and size were recomputed, and the inner WASM digest and size equal this receipt. The glue, declarations and adapters are unchanged from alpha.10 and match the hashes below.",
+    "committedPinsEqual": false,
+    "sourceRunResult": "WASM passed build, native parity vectors, Node and Bun suites, independent target-directory reproducibility, Workers and packaging; only the expected committed-pin comparison against alpha.10 failed. Hosted Linux passed fmt, clippy with warnings denied, all-target/all-feature tests, frozen witnesses and cargo package. The exact receipt-head run must independently pass Linux, Windows and the committed-pin comparison.",
+    "codeCommit": "450f3fbd6ca9f65a1b24476fc7155772c28a07c3",
+    "codeCommitNote": "last commit that changes production code or tests; it includes the reviewer-requested public JSON sibling control",
+    "supersedesPublishedVersion": "0.5.0-alpha.10",
+    "toolchain": "1.88.0",
+    "wasmBindgen": "0.2.104",
+    "manifest": {
+      "schema": 3,
+      "ruleset": "relayhistory-scrub",
+      "rulesetVersion": 10,
+      "rulesetSourceSha256": "9a05690df024a3d0820714e12979ea6c4dc522691cd374a937ce04c0eeb47057",
+      "crateVersion": "0.5.0-alpha.11",
+      "abiVersion": 2,
+      "policy": "secrets",
+      "redactionToken": "[REDACTED]",
+      "scrubProfile": "relayhistory-secrets-v10"
+    },
+    "files": {
+      "relayscrubber_bg.wasm": "42c29d6130a252728f120207414917fc6d717006ed361473fe156c71dec358fd",
+      "relayscrubber.js": "55dd6fc6a44ed35f846655ab08bf3161ffe105123cbe11d3e529923d6bdeae5b",
+      "relayscrubber.d.ts": "2c20949933851d1c100f690b0fd35338040616951404a0a1ed8d98c664304441",
+      "relayscrubber_bg.wasm.d.ts": "27183d892b07da18aebd7cf06362ccb64b10019f84ecec926f070687903e84b1"
+    },
+    "adapterFiles": {
+      "index.js": "ff139ab391a958475b455ef483e7119d66215d172647223965dc35348f912490",
+      "index.d.ts": "c94dd2a4f8596f4f7f8c27a51d0b9bfa7b8594615cf2576a22beb5a697db1980"
+    },
+    "securityEvidence": {
+      "publishedAlpha10Failure": "The invented public scrub_text witness idempotencykey=--secret followed by a next-line value panics in 0.5.0-alpha.10 with content=24 and end=23.",
+      "candidateResult": "Every native and WASM text, long, JSON and NDJSON surface redacts the ambiguous next-line value, is idempotent and preserves the following independent line.",
+      "reviewFinding": "A flag-shaped value inside a quoted public JSON scalar initially consumed an outer comma and sibling. Source head 450f3fbd rejects that false assignment and pins the exact raw JSON value across native and WASM surfaces."
+    },
+    "finalGate": {
+      "status": "required externally",
+      "conditions": [
+        "The exact-head CI run of this receipt commit passes Rust on Linux and Windows and reports committed-pin equality true.",
+        "That run's package and every payload are byte-identical to this source artifact: package SHA256 equals packageSha256 and the WASM, glue, declaration and adapter hashes equal files and adapterFiles."
+      ]
+    },
+    "independentEngineReview": "exact source head reviewed by relayscrubber-lead; final receipt-head artifact equality and terminal CI remain required"
+  },
+  "alpha10PublishedArtifact": {
     "sourceHead": "ffcefdefbc6b678d83cf380b492d6f4a539276a4",
     "sourceRun": 44691317618,
     "sourceRunUrl": "https://github.com/AgentWorkforce/relayscrubber/actions/runs/44691317618",
