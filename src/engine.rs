@@ -2074,7 +2074,7 @@ fn prose_disclosures(view: &View, input: &str) -> Vec<ProseValue> {
         // it consumes nothing a later match could start in.
         let cue = cue_pattern(&s);
         Regex::new(&format!(
-            r"(?i)(?:\b(?P<det>my|our|your|his|her|their|its|the){s})?\b(?P<noun>password|passcode|passphrase|passwd|pwd|pw|pass{s}code|pass{s}phrase)(?P<plural>s?)\b(?:{o}(?:(?P<cue>{cue})\b(?P<colon>:?)|(?P<symbol>:|=))|,?{s}(?:(?P<head>(?:[a-z]+(?:ed|ing|en){s})?(?:{DESCRIPTOR_HEADS}))|(?P<relative>that|which|who|whom))\b)?"
+            r"(?i)(?:\b(?P<det>my|our|your|his|her|their|its|the){s})?\b(?P<noun>password|passcode|passphrase|passwd|pwd|pw|pass{s}code|pass{s}phrase)(?P<plural>s?)\b(?:{o}(?:(?P<symbol>:|=)|(?P<cue>{cue})\b(?P<colon>:?))|,?{s}(?:(?P<head>(?:[a-z]+(?:ed|ing|en){s})?(?:{DESCRIPTOR_HEADS}))|(?P<relative>that|which|who|whom))\b)?"
         ))
         .expect("fixed prose disclosure regex")
     });
@@ -2096,9 +2096,13 @@ fn prose_disclosures(view: &View, input: &str) -> Vec<ProseValue> {
     let mut beyond = None;
     for c in r.captures_iter(text) {
         let whole = c.get(0).expect("prose disclosure match");
-        let noun = c.name("noun").expect("prose disclosure noun");
-        let plural = c.name("plural").is_some_and(|m| !m.is_empty());
-        let determiner = c.name("det").is_some();
+        // Capture indexes are fixed by the regex above. Using them directly
+        // avoids a named-capture lookup for every field of every disclosure;
+        // quote-dense records can hold tens of thousands of short `pwd:`
+        // candidates and are re-scanned within the bounded fixed point.
+        let noun = c.get(2).expect("prose disclosure noun");
+        let plural = c.get(3).is_some_and(|m| !m.is_empty());
+        let determiner = c.get(1).is_some();
         let skipped = |end: usize| {
             whole.start() < covered
                 || text[..noun.start()]
@@ -2111,11 +2115,11 @@ fn prose_disclosures(view: &View, input: &str) -> Vec<ProseValue> {
         };
         // The cue: where it starts and ends, whether it is a word, whether a
         // colon follows the word, and the colon or equals sign.
-        let head = if c.name("head").is_some() {
+        let head = if c.get(7).is_some() {
             Some(Head::Preposition)
-        } else if c.name("relative").is_some() {
+        } else if c.get(8).is_some() {
             Some(Head::Relative)
-        } else if c.name("cue").is_none() && c.name("symbol").is_none() {
+        } else if c.get(5).is_none() && c.get(4).is_none() {
             Some(Head::Contact)
         } else {
             None
@@ -2123,7 +2127,7 @@ fn prose_disclosures(view: &View, input: &str) -> Vec<ProseValue> {
         let descriptor = head.is_some();
         let first = match head {
             None => {
-                if let Some(m) = c.name("cue") {
+                if let Some(m) = c.get(5) {
                     // A direct cue agrees with the noun in number.
                     let lead = m
                         .as_str()
@@ -2140,11 +2144,11 @@ fn prose_disclosures(view: &View, input: &str) -> Vec<ProseValue> {
                         start: m.start(),
                         end: whole.end(),
                         word: true,
-                        colon: c.name("colon").is_some_and(|m| !m.is_empty()),
+                        colon: c.get(6).is_some_and(|m| !m.is_empty()),
                         symbol: None,
                     }
                 } else {
-                    let m = c.name("symbol").expect("prose disclosure symbol");
+                    let m = c.get(4).expect("prose disclosure symbol");
                     DescriptorCue {
                         start: m.start(),
                         end: whole.end(),

@@ -674,48 +674,58 @@ impl View {
                     "b" | "f" | "r" | "u" | "e" | "n" | "x" | "rb" | "br" | "fr" | "rf"
                 )
         };
-        let literal: Vec<bool> = tags.iter().map(|(_, tag)| **tag == b"'"[..]).collect();
-        let mut apostrophes = vec![false; tags.len()];
-        let mut following_literal = vec![None; tags.len()];
-        let mut later = None;
-        for n in (0..tags.len()).rev() {
-            following_literal[n] = later;
-            if literal[n] {
-                later = Some(tags[n].0);
-            }
-        }
-        let mut open = false;
-        for (n, &(position, _)) in tags.iter().enumerate() {
-            if !literal[n] {
-                continue;
-            }
-            let between = alphanumeric_before(position) && alphanumeric_after(position);
-            // `dogs' bowl` with no quote open: a possessive closes nothing.
-            let possessive = reading == Reading::Possessive
-                && !open
-                && alphanumeric_before(position)
-                && text[position + 1..]
-                    .chars()
-                    .next()
-                    .is_none_or(char::is_whitespace);
-            if match reading {
-                Reading::Shaped | Reading::Possessive => {
-                    possessive
-                        || between && (open || !following_literal[n].is_some_and(closing_shape))
+        let mut apostrophes = if reading == Reading::Quote {
+            Vec::new()
+        } else {
+            vec![false; tags.len()]
+        };
+        // The legacy reading treats every literal apostrophe as a quote. It
+        // needs neither the following-quote table nor the Unicode shape
+        // checks below; those tables are material on quote-dense records and
+        // the legacy fixed-point trajectory rebuilds them on every pass.
+        if reading != Reading::Quote {
+            let literal: Vec<bool> = tags.iter().map(|(_, tag)| **tag == b"'"[..]).collect();
+            let mut following_literal = vec![None; tags.len()];
+            let mut later = None;
+            for n in (0..tags.len()).rev() {
+                following_literal[n] = later;
+                if literal[n] {
+                    later = Some(tags[n].0);
                 }
-                Reading::Quote => false,
-                Reading::Apostrophe => between && !literal_prefix(position),
-            } {
-                apostrophes[n] = true;
-            } else {
-                open = !open;
+            }
+            let mut open = false;
+            for (n, &(position, _)) in tags.iter().enumerate() {
+                if !literal[n] {
+                    continue;
+                }
+                let between = alphanumeric_before(position) && alphanumeric_after(position);
+                // `dogs' bowl` with no quote open: a possessive closes nothing.
+                let possessive = reading == Reading::Possessive
+                    && !open
+                    && alphanumeric_before(position)
+                    && text[position + 1..]
+                        .chars()
+                        .next()
+                        .is_none_or(char::is_whitespace);
+                if match reading {
+                    Reading::Shaped | Reading::Possessive => {
+                        possessive
+                            || between && (open || !following_literal[n].is_some_and(closing_shape))
+                    }
+                    Reading::Apostrophe => between && !literal_prefix(position),
+                    Reading::Quote => unreachable!("legacy reading is handled above"),
+                } {
+                    apostrophes[n] = true;
+                } else {
+                    open = !open;
+                }
             }
         }
         let mut next_literal = None;
         for (n, (position, tag)) in tags.into_iter().enumerate().rev() {
             let following = if *tag != b"'"[..] {
                 next.insert(tag, position)
-            } else if apostrophes[n] {
+            } else if apostrophes.get(n).copied().unwrap_or(false) {
                 quotes[n].1 = position;
                 continue;
             } else {
@@ -769,7 +779,7 @@ impl View {
                 indented: Vec::new(),
             };
         }
-        let mut scopes = Vec::new();
+        let mut scopes = Vec::with_capacity(quotes.len());
         let mut stack = Vec::new();
         for &(position, end) in &quotes {
             let closing = stack.last() == Some(&position);
