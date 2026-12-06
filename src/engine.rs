@@ -6239,23 +6239,28 @@ enum Member {
 
 // A `'` after a letter or digit can be an apostrophe (`it's`, `dogs'`) or a
 // quote that opens or closes a literal (`f'x'`, `'abc'`), and either reading
-// shifts the role of every later single quote. When the following character
-// is punctuation, every Reading treats the mark as a quote, so the extra
-// trajectories would be byte-for-byte duplicates. This distinction matters
-// on quote-dense serialized records: do not rebuild the full lexical view for
-// readings that cannot differ.
+// shifts the role of every later single quote. Before the first such
+// divergence every Reading has the same single-quote state. A mark closing a
+// shared open quote, or followed by punctuation, is therefore a quote in all
+// readings. This distinction matters on quote-dense serialized records: do
+// not rebuild the full lexical view for readings that cannot differ.
 fn ambiguous(input: &str) -> bool {
-    input.char_indices().any(|(p, c)| {
-        c == '\''
-            && input[..p]
-                .chars()
-                .next_back()
-                .is_some_and(char::is_alphanumeric)
-            && input[p + c.len_utf8()..]
-                .chars()
-                .next()
-                .is_none_or(|next| next.is_alphanumeric() || next.is_whitespace())
-    })
+    let mut open = false;
+    for (p, c) in input.char_indices().filter(|(_, c)| *c == '\'') {
+        let before = input[..p]
+            .chars()
+            .next_back()
+            .is_some_and(char::is_alphanumeric);
+        let after = input[p + c.len_utf8()..].chars().next();
+        if before && after.is_some_and(char::is_alphanumeric) {
+            return true;
+        }
+        if before && after.is_none_or(char::is_whitespace) && !open {
+            return true;
+        }
+        open = !open;
+    }
+    false
 }
 
 // Re-scan a first pass's result until it is a fixed point, within the pass
@@ -6829,9 +6834,11 @@ mod context_window_tests {
         assert!(ambiguous("f'x'"));
         assert!(ambiguous("dogs' bowl"));
 
-        // Before punctuation every Reading treats the mark as a quote. This
-        // is the quote-dense serialized family from the hosted Windows bound:
-        // extra trajectories would repeat identical lexical work.
+        // Closing a shared open quote, or a mark before punctuation, is a
+        // quote in every Reading. These are the quote-dense descriptor and
+        // serialized families from the hosted Windows bounds: extra
+        // trajectories would repeat identical lexical work.
+        assert!(!ambiguous("pw for 'a b' "));
         assert!(!ambiguous("dogs',"));
         assert!(!ambiguous(r#"{"note":"pw: \"a\"'b'{"#));
     }
