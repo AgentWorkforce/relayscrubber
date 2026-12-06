@@ -3349,6 +3349,54 @@ fn descriptor_word_cue(text: &str, at: usize) -> Option<DescriptorCue> {
     }) {
         return None;
     }
+    // The overwhelmingly common copula is also the hottest path in a long
+    // descriptor line. Avoid invoking the full cue regex when the copula is
+    // complete by itself. Keep the regex for every prefix that can extend to
+    // a longer cue (`is now`, `was set to`, and siblings), so longest-match
+    // behaviour and all Unicode-spacing cases stay unchanged.
+    for copula in ["is", "was", "are", "were"] {
+        let Some(end) = text
+            .get(at..at.saturating_add(copula.len()))
+            .filter(|word| word.eq_ignore_ascii_case(copula))
+            .map(|_| at + copula.len())
+        else {
+            continue;
+        };
+        if text[end..]
+            .chars()
+            .next()
+            .is_some_and(|ch| ch.is_alphanumeric() || ch == '_')
+        {
+            continue;
+        }
+        if text[end..].starts_with(':') {
+            return Some(DescriptorCue {
+                start: at,
+                end: end + 1,
+                word: true,
+                colon: true,
+                symbol: None,
+            });
+        }
+        let extension = descriptor_gap(text, end)
+            .filter(|&next| next > end)
+            .and_then(|next| text[next..].split_whitespace().next())
+            .is_some_and(|word| {
+                ["now", "still", "set", "changed", "reset", "updated"]
+                    .iter()
+                    .any(|prefix| word.eq_ignore_ascii_case(prefix))
+            });
+        if !extension {
+            return Some(DescriptorCue {
+                start: at,
+                end,
+                word: true,
+                colon: false,
+                symbol: None,
+            });
+        }
+        break;
+    }
     static R: OnceLock<Regex> = OnceLock::new();
     let r = R.get_or_init(|| {
         let (h, b) = (PROSE_SPACE, PROSE_BREAK);
