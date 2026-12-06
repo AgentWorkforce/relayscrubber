@@ -6,7 +6,7 @@
     "schema": 3,
     "ruleset": "relayhistory-scrub",
     "rulesetVersion": 10,
-    "rulesetSourceSha256": "9a05690df024a3d0820714e12979ea6c4dc522691cd374a937ce04c0eeb47057",
+    "rulesetSourceSha256": "017a9c576a4c7eb77670037b71592547ea18157abb88353eb65a2570618e3e05",
     "crateVersion": "0.5.0-alpha.11",
     "abiVersion": 2,
     "policy": "secrets",
@@ -14,7 +14,7 @@
     "scrubProfile": "relayhistory-secrets-v10"
   },
   "files": {
-    "relayscrubber_bg.wasm": "42c29d6130a252728f120207414917fc6d717006ed361473fe156c71dec358fd",
+    "relayscrubber_bg.wasm": "174f89228b4149a17358c7dc0306aabd06c69961f85aab1a8dca3a0bc2e983e3",
     "relayscrubber.js": "55dd6fc6a44ed35f846655ab08bf3161ffe105123cbe11d3e529923d6bdeae5b",
     "relayscrubber.d.ts": "2c20949933851d1c100f690b0fd35338040616951404a0a1ed8d98c664304441",
     "relayscrubber_bg.wasm.d.ts": "27183d892b07da18aebd7cf06362ccb64b10019f84ecec926f070687903e84b1"
