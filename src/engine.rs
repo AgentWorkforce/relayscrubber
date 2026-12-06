@@ -6181,9 +6181,10 @@ pub(crate) fn scrub(input: &str, inherited: bool, policy: Policy) -> String {
 // trajectory. If the output still changes after the budget, everything before
 // the earliest byte the last pass changed was stable; keep it and fail closed
 // from the start of that span to the end, and only if that result is itself a
-// fixed point. Otherwise the whole input becomes one marker. An input with a
-// `'` after a letter or digit runs up to three trajectories (the union, the
-// alpha.10 reading, and the re-scan of both results), each within that budget.
+// fixed point. Otherwise the whole input becomes one marker. An input with an
+// apostrophe/quote whose readings can differ runs up to three trajectories
+// (the union, the alpha.10 reading, and the re-scan of both results), each
+// within that budget.
 pub(crate) fn analyze(input: &str, inherited: bool, policy: Policy) -> crate::ScrubReport {
     let (first, quote) = analyze_first(input, inherited, policy, Member::Union);
     let report = settle(input, inherited, policy, Member::Union, first);
@@ -6238,7 +6239,11 @@ enum Member {
 
 // A `'` after a letter or digit can be an apostrophe (`it's`, `dogs'`) or a
 // quote that opens or closes a literal (`f'x'`, `'abc'`), and either reading
-// shifts the role of every later single quote.
+// shifts the role of every later single quote. When the following character
+// is punctuation, every Reading treats the mark as a quote, so the extra
+// trajectories would be byte-for-byte duplicates. This distinction matters
+// on quote-dense serialized records: do not rebuild the full lexical view for
+// readings that cannot differ.
 fn ambiguous(input: &str) -> bool {
     input.char_indices().any(|(p, c)| {
         c == '\''
@@ -6246,6 +6251,10 @@ fn ambiguous(input: &str) -> bool {
                 .chars()
                 .next_back()
                 .is_some_and(char::is_alphanumeric)
+            && input[p + c.len_utf8()..]
+                .chars()
+                .next()
+                .is_none_or(|next| next.is_alphanumeric() || next.is_whitespace())
     })
 }
 
@@ -6624,7 +6633,7 @@ fn render(input: &str, mut original: Vec<Range<usize>>) -> crate::ScrubReport {
 
 #[cfg(test)]
 mod context_window_tests {
-    use super::{call_argument_context, code_object_context, type_context, View};
+    use super::{ambiguous, call_argument_context, code_object_context, type_context, View};
     use regex::Regex;
 
     // Straightforward reference: the same 512-byte window rounded up to a
@@ -6810,6 +6819,21 @@ mod context_window_tests {
                 "{text:?}"
             );
         }
+    }
+
+    #[test]
+    fn quote_reading_gate_only_opens_when_readings_can_differ() {
+        // Between letters, after a literal prefix, and before whitespace the
+        // apostrophe/quote readings can diverge.
+        assert!(ambiguous("it's"));
+        assert!(ambiguous("f'x'"));
+        assert!(ambiguous("dogs' bowl"));
+
+        // Before punctuation every Reading treats the mark as a quote. This
+        // is the quote-dense serialized family from the hosted Windows bound:
+        // extra trajectories would repeat identical lexical work.
+        assert!(!ambiguous("dogs',"));
+        assert!(!ambiguous(r#"{"note":"pw: \"a\"'b'{"#));
     }
 }
 
