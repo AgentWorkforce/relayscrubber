@@ -1,8 +1,8 @@
 # Fast path: run relayscrubber's CI checks (Rust fmt, clippy, tests and frozen
 # witnesses on Linux and Windows; WASM build, parity, JS/Bun/Workers tests and
-# the reproducibility and hosted-artifact pins) on Blacksmith runners, outside
-# the shared GitHub-hosted queue. Anyone with write access (people or agents)
-# may start it; nothing runs until Khaliq approves the fast-path environment.
+# the reproducibility and hosted-artifact pins) on GitHub-hosted runners.
+# Anyone with write access (people or agents) may start it; nothing runs until
+# Khaliq approves the fast-path environment.
 #
 # It does not publish to crates.io (consumers take the latest version, and the
 # crate uses trusted publishing bound to publish.yml) or npm. It uploads the
@@ -35,7 +35,7 @@ env:
 jobs:
   rust:
     environment: fast-path
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       sha: ${{ steps.sha.outputs.sha }}
     steps:
@@ -64,7 +64,7 @@ jobs:
           if-no-files-found: error
   rust-windows:
     needs: rust
-    runs-on: blacksmith-4vcpu-windows-2025
+    runs-on: windows-2025
     steps:
       - uses: actions/checkout@v4
         with:
@@ -80,7 +80,7 @@ jobs:
       - run: cargo test --all-targets --all-features --locked -- --show-output
   wasm:
     needs: rust
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     outputs:
       tarball: ${{ steps.pack.outputs.file }}
     steps:
@@ -138,7 +138,7 @@ jobs:
           if-no-files-found: error
   summary:
     needs: [rust, rust-windows, wasm]
-    runs-on: blacksmith-4vcpu-ubuntu-2404
+    runs-on: ubuntu-24.04
     steps:
       - name: Summary
         env:
